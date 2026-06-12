@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="ember">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Days Left</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ──────────────────────────────────────────
+       BASE PALETTE — Ember (default)
+       Each theme sets:
+         --bg        base background colour
+         --accent    UI accent
+         --accent-dim  accent at ~13% opacity (glow)
+         --tint-a    diagonal wash top-left colour
+         --tint-b    diagonal wash bottom-right colour
+         --orb-a     radial spotlight top-right
+         --orb-b     radial spotlight bottom-left
+    ────────────────────────────────────────── */
+    :root {
+      --bg:         #09070a;
+      --surface:    #131113;
+      --border:     #272427;
+      --accent:     #e8a830;
+      --accent-dim: rgba(232, 168, 48, 0.14);
+      --text-1:     #f5f2ed;
+      --text-2:     #b5ada4;
+      --text-3:     #5e5850;
+      --error:      #7a3328;
+      --error-fg:   #d06050;
+
+      --tint-a: rgba(220, 150, 30,  0.18);
+      --tint-b: rgba(170,  90, 10,  0.14);
+      --orb-a:  rgba(230, 160, 35,  0.38);
+      --orb-b:  rgba(175,  85, 10,  0.28);
+    }
+
+    /* ── Frost ── */
+    html[data-theme="frost"] {
+      --bg:         #060810;
+      --surface:    #0c0e18;
+      --border:     #1a2030;
+      --accent:     #38c4e8;
+      --accent-dim: rgba(56, 196, 232, 0.14);
+
+      --tint-a: rgba(30,  165, 230, 0.2);
+      --tint-b: rgba(10,   80, 175, 0.15);
+      --orb-a:  rgba(40,  200, 240, 0.38);
+      --orb-b:  rgba(10,   90, 185, 0.28);
+    }
+
+    /* ── Crimson ── */
+    html[data-theme="crimson"] {
+      --bg:         #0b0606;
+      --surface:    #160d0d;
+      --border:     #2a1818;
+      --accent:     #e85252;
+      --accent-dim: rgba(232, 82, 82, 0.14);
+
+      --tint-a: rgba(215,  50, 55,  0.2);
+      --tint-b: rgba(150,  20, 25,  0.15);
+      --orb-a:  rgba(225,  65, 65,  0.4);
+      --orb-b:  rgba(155,  22, 28,  0.28);
+    }
+
+    /* ── Emerald ── */
+    html[data-theme="emerald"] {
+      --bg:         #060a07;
+      --surface:    #0d1410;
+      --border:     #182518;
+      --accent:     #4cca7a;
+      --accent-dim: rgba(76, 202, 122, 0.14);
+
+      --tint-a: rgba(40,  195, 105, 0.18);
+      --tint-b: rgba(15,  110,  55, 0.13);
+      --orb-a:  rgba(50,  205, 115, 0.36);
+      --orb-b:  rgba(15,  115,  58, 0.26);
+    }
+
+    /* ── Violet ── */
+    html[data-theme="violet"] {
+      --bg:         #08060f;
+      --surface:    #110e1a;
+      --border:     #22183a;
+      --accent:     #9b6be8;
+      --accent-dim: rgba(155, 107, 232, 0.14);
+
+      --tint-a: rgba(145,  85, 240, 0.2);
+      --tint-b: rgba( 75,  25, 170, 0.15);
+      --orb-a:  rgba(155,  95, 245, 0.38);
+      --orb-b:  rgba( 78,  28, 175, 0.28);
+    }
+
+    /* ────────────────────────────────── */
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text-1);
+      font-family: 'DM Sans', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ── Full-screen layered gradient background ── */
+    .bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+
+      /* Layer order (top → bottom):
+         1. diagonal colour wash across entire screen
+         2. intense radial orb  — top-right corner
+         3. intense radial orb  — bottom-left corner
+         4. dot grid texture
+         5. vignette darkening the edges         */
+      background-image:
+        linear-gradient(135deg, var(--tint-a) 0%, transparent 45%, var(--tint-b) 100%),
+        radial-gradient(ellipse 65% 60% at 92%  2%, var(--orb-a) 0%, transparent 55%),
+        radial-gradient(ellipse 55% 55% at  8% 98%, var(--orb-b) 0%, transparent 55%),
+        radial-gradient(circle, rgba(255,255,255,0.016) 1px, transparent 1px),
+        radial-gradient(ellipse 100% 100% at 50% 50%, transparent 40%, rgba(0,0,0,0.55) 100%);
+      background-size:
+        100% 100%,
+        100% 100%,
+        100% 100%,
+        44px 44px,
+        100% 100%;
+
+      transition: opacity 0.18s ease;
+    }
+
+    /* scanlines */
+    .bg-layer::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px, transparent 3px,
+        rgba(0,0,0,0.022) 3px, rgba(0,0,0,0.022) 4px
+      );
+    }
+
+    /* grain */
+    .grain {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.04;
+    }
+
+    /* ── Page content ── */
+    .page {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 500px;
+      padding: 3.5rem 2rem 3rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── Header ── */
+    .header {
+      width: 100%;
+      text-align: center;
+      margin-bottom: 2.75rem;
+      animation: rise 0.9s cubic-bezier(0.2, 0, 0.2, 1) both;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.875rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .eyebrow::before, .eyebrow::after {
+      content: '';
+      width: 2.25rem;
+      height: 1px;
+      background: var(--text-3);
+      transition: background 0.4s;
+    }
+
+    .eyebrow-text {
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      color: var(--text-2);
+      transition: color 0.4s;
+    }
+
+    .headline {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-weight: 300;
+      font-size: clamp(1.8rem, 5vw, 2.5rem);
+      color: var(--text-1);
+      line-height: 1.25;
+    }
+
+    /* ── Inputs ── */
+    .inputs {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      animation: rise 0.9s 0.1s cubic-bezier(0.2, 0, 0.2, 1) both;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 0.5rem; }
+
+    .field-label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--text-2);
+      transition: color 0.2s;
+      cursor: pointer;
+    }
+
+    .field:focus-within .field-label { color: var(--accent); }
+
+    .field input {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-1);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.6rem;
+      font-weight: 600;
+      padding: 0.65rem 1rem 0.5rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s, background 0.4s;
+      -moz-appearance: textfield;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .field input::-webkit-outer-spin-button,
+    .field input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+    .field input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent), 0 4px 22px var(--accent-dim);
+    }
+
+    .field input.error {
+      border-color: var(--error);
+      box-shadow: 0 0 0 1px var(--error);
+    }
+
+    /* ── Validation ── */
+    .validation {
+      width: 100%;
+      min-height: 1.3rem;
+      margin-bottom: 1.75rem;
+      text-align: center;
+      font-size: 0.84rem;
+      letter-spacing: 0.05em;
+      color: var(--error-fg);
+      animation: rise 0.9s 0.17s cubic-bezier(0.2, 0, 0.2, 1) both;
+    }
+
+    /* ── Result ── */
+    .result {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .result.show { opacity: 1; transform: none; }
+
+    /* ── Arc ── */
+    .arc-wrap {
+      position: relative;
+      width: 280px;
+      height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .arc-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg); /* arc starts at 12 o'clock */
+      overflow: visible;
+    }
+
+    .arc-bg {
+      fill: none;
+      stroke: rgba(255,255,255,0.06);
+      stroke-width: 2.5;
+    }
+
+    .arc-progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 3;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.85s cubic-bezier(0.4, 0, 0.2, 1),
+                  stroke 0.4s ease;
+    }
+
+    .arc-quarter {
+      fill: rgba(255,255,255,0.18);
+      transition: fill 0.4s;
+    }
+
+    .arc-dot {
+      fill: var(--accent);
+      filter: drop-shadow(0 0 7px var(--accent));
+      transition:
+        cx   0.85s cubic-bezier(0.4, 0, 0.2, 1),
+        cy   0.85s cubic-bezier(0.4, 0, 0.2, 1),
+        fill 0.4s,
+        opacity 0.35s;
+      opacity: 0;
+    }
+
+    .result.show .arc-dot { opacity: 1; }
+
+    /* ── Central text ── */
+    .arc-center { text-align: center; user-select: none; }
+
+    .big-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 700;
+      font-size: clamp(3rem, 10vw, 4.8rem);
+      line-height: 0.9;
+      letter-spacing: -0.025em;
+      color: var(--text-1);
+      display: block;
+      white-space: nowrap;
+    }
+
+    .num-unit {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 400;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--text-2);
+      margin-top: 0.65rem;
+      transition: color 0.4s;
+    }
+
+    .pct-lived {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-top: 0.3rem;
+      opacity: 0.9;
+      transition: color 0.4s;
+    }
+
+    /* ── Epitaph ── */
+    .epitaph {
+      margin-top: 1.75rem;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-weight: 300;
+      font-size: 1.3rem;
+      color: var(--text-2);
+      text-align: center;
+      line-height: 1.65;
+      max-width: 320px;
+      letter-spacing: 0.01em;
+      transition: color 0.4s;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      margin-top: 3rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      text-align: center;
+      animation: rise 0.9s 0.42s cubic-bezier(0.2, 0, 0.2, 1) both;
+      transition: color 0.4s;
+    }
+
+    /* ── Color scheme picker ── */
+    .scheme-picker {
+      margin-top: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.7rem;
+      animation: rise 0.9s 0.52s cubic-bezier(0.2, 0, 0.2, 1) both;
+    }
+
+    .scheme-label {
+      font-size: 0.62rem;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: var(--text-3);
+      transition: color 0.4s;
+    }
+
+    .scheme-dots {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .sdot {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      outline: none;
+      opacity: 0.55;
+      transition: transform 0.2s, opacity 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+
+    .sdot[data-theme="ember"]  { background: #e8a830; }
+    .sdot[data-theme="frost"]  { background: #38c4e8; }
+    .sdot[data-theme="crimson"]{ background: #e85252; }
+    .sdot[data-theme="emerald"]{ background: #4cca7a; }
+    .sdot[data-theme="violet"] { background: #9b6be8; }
+
+    .sdot:hover { transform: scale(1.3); opacity: 0.9; }
+
+    .sdot.active {
+      transform: scale(1.25);
+      opacity: 1;
+      border-color: rgba(255,255,255,0.4);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (max-width: 440px) {
+      .page { padding: 2rem 1.25rem; }
+      .inputs { grid-template-columns: 1fr; }
+      .arc-wrap { width: 240px; height: 240px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Full-screen gradient background (theme-aware) -->
+  <div class="bg-layer" id="bgLayer"></div>
+
+  <!-- Grain texture -->
+  <svg class="grain" xmlns="http://www.w3.org/2000/svg">
+    <filter id="noise">
+      <feTurbulence type="fractalNoise" baseFrequency="0.68" numOctaves="4" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <rect width="100%" height="100%" filter="url(#noise)"/>
+  </svg>
+
+  <main class="page">
+
+    <header class="header">
+      <div class="eyebrow">
+        <span class="eyebrow-text">Memento Mori</span>
+      </div>
+      <h1 class="headline">How many days do you have left?</h1>
+    </header>
+
+    <div class="inputs">
+      <div class="field">
+        <label class="field-label" for="currentAge">Your age</label>
+        <input type="number" id="currentAge" min="1" max="119" placeholder="30" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label class="field-label" for="anticipatedAge">Lifespan</label>
+        <input type="number" id="anticipatedAge" min="2" max="120" placeholder="80" value="80" autocomplete="off" />
+      </div>
+    </div>
+
+    <p class="validation" id="validationMsg"></p>
+
+    <div class="result" id="result">
+      <div class="arc-wrap">
+        <svg class="arc-svg" viewBox="0 0 280 280">
+          <circle class="arc-bg"      cx="140" cy="140" r="125"/>
+          <circle class="arc-quarter" cx="265" cy="140" r="2.5"/>
+          <circle class="arc-quarter" cx="140" cy="265" r="2.5"/>
+          <circle class="arc-quarter" cx="15"  cy="140" r="2.5"/>
+          <circle class="arc-quarter" cx="140" cy="15"  r="2.5"/>
+          <circle class="arc-progress" id="arcProgress"
+            cx="140" cy="140" r="125"
+            stroke-dasharray="785.4"
+            stroke-dashoffset="785.4"/>
+          <circle class="arc-dot" id="arcDot" cx="265" cy="140" r="5"/>
+        </svg>
+
+        <div class="arc-center">
+          <span class="big-num"   id="heroNumber">—</span>
+          <span class="num-unit">days remaining</span>
+          <span class="pct-lived" id="lifePct"></span>
+        </div>
+      </div>
+
+      <p class="epitaph" id="epitaph"></p>
+    </div>
+
+    <footer class="footer">Each day irreversible &nbsp;·&nbsp; use them well</footer>
+
+    <div class="scheme-picker">
+      <span class="scheme-label">Color Scheme</span>
+      <div class="scheme-dots" role="group" aria-label="Choose color scheme">
+        <button class="sdot active" data-theme="ember"   title="Ember"   aria-label="Ember"></button>
+        <button class="sdot"        data-theme="frost"   title="Frost"   aria-label="Frost"></button>
+        <button class="sdot"        data-theme="crimson" title="Crimson" aria-label="Crimson"></button>
+        <button class="sdot"        data-theme="emerald" title="Emerald" aria-label="Emerald"></button>
+        <button class="sdot"        data-theme="violet"  title="Violet"  aria-label="Violet"></button>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    const ageEl      = document.getElementById('currentAge');
+    const lifespanEl = document.getElementById('anticipatedAge');
+    const resultEl   = document.getElementById('result');
+    const numEl      = document.getElementById('heroNumber');
+    const pctEl      = document.getElementById('lifePct');
+    const epitaphEl  = document.getElementById('epitaph');
+    const msgEl      = document.getElementById('validationMsg');
+    const arcEl      = document.getElementById('arcProgress');
+    const dotEl      = document.getElementById('arcDot');
+    const bgLayer    = document.getElementById('bgLayer');
+
+    const CX = 140, CY = 140, R = 125;
+    const CIRC = 2 * Math.PI * R; // ≈ 785.4
+
+    function dotPos(pct) {
+      const a = pct * 2 * Math.PI;
+      return {
+        x: +(CX + R * Math.cos(a)).toFixed(2),
+        y: +(CY + R * Math.sin(a)).toFixed(2),
+      };
+    }
+
+    function setArc(pct) {
+      const p = Math.min(Math.max(pct, 0), 1);
+      arcEl.style.strokeDashoffset = (CIRC * (1 - p)).toFixed(2);
+      const pos = dotPos(p);
+      dotEl.setAttribute('cx', pos.x);
+      dotEl.setAttribute('cy', pos.y);
+    }
+
+    function getEpitaph(yrs) {
+      if (yrs <= 3)  return `${yrs} year${yrs === 1 ? '' : 's'} — every morning counts.`;
+      if (yrs <= 10) return `${yrs} years — a short and precious count.`;
+      if (yrs <= 20) return `${yrs} years — enough to become someone.`;
+      if (yrs <= 35) return `${yrs} years — time to build what matters.`;
+      if (yrs <= 55) return `${yrs} years — a long path, still unwritten.`;
+      return         `${yrs} years — a vast and open canvas.`;
+    }
+
+    function calculate() {
+      const current     = parseInt(ageEl.value, 10);
+      const anticipated = parseInt(lifespanEl.value, 10);
+
+      ageEl.classList.remove('error');
+      lifespanEl.classList.remove('error');
+      msgEl.textContent = '';
+
+      if (isNaN(current) || isNaN(anticipated)) { resultEl.classList.remove('show'); return; }
+
+      if (current <= 0 || current >= 120) {
+        ageEl.classList.add('error');
+        msgEl.textContent = 'Enter a valid age (1–119).';
+        resultEl.classList.remove('show'); return;
+      }
+      if (anticipated <= current) {
+        lifespanEl.classList.add('error');
+        msgEl.textContent = 'Lifespan must exceed your current age.';
+        resultEl.classList.remove('show'); return;
+      }
+      if (anticipated > 120) {
+        lifespanEl.classList.add('error');
+        msgEl.textContent = 'Maximum lifespan is 120.';
+        resultEl.classList.remove('show'); return;
+      }
+
+      const yearsLeft = anticipated - current;
+      const daysLeft  = yearsLeft * 365;
+      const pct       = current / anticipated;
+
+      numEl.textContent     = daysLeft.toLocaleString();
+      pctEl.textContent     = `${Math.round(pct * 100)}% lived`;
+      epitaphEl.textContent = getEpitaph(yearsLeft);
+      setArc(pct);
+      resultEl.classList.add('show');
+    }
+
+    /* ── Theme switcher with crossfade ── */
+    const dots = document.querySelectorAll('.sdot');
+
+    function applyTheme(name, animate = true) {
+      if (animate) {
+        bgLayer.style.opacity = '0';
+        setTimeout(() => {
+          document.documentElement.setAttribute('data-theme', name);
+          dots.forEach(d => d.classList.toggle('active', d.dataset.theme === name));
+          bgLayer.style.opacity = '1';
+        }, 180);
+      } else {
+        document.documentElement.setAttribute('data-theme', name);
+        dots.forEach(d => d.classList.toggle('active', d.dataset.theme === name));
+      }
+      try { localStorage.setItem('days-left-theme', name); } catch (_) {}
+    }
+
+    dots.forEach(btn => btn.addEventListener('click', () => applyTheme(btn.dataset.theme)));
+
+    try {
+      const saved = localStorage.getItem('days-left-theme');
+      if (saved) applyTheme(saved, false);
+    } catch (_) {}
+
+    ageEl.addEventListener('input', calculate);
+    lifespanEl.addEventListener('input', calculate);
+    calculate();
+  </script>
+</body>
+</html>
